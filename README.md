@@ -124,7 +124,7 @@ Type these in Claude Code. Each one also exists as `npx jev <command>` if you wo
 | `/apply` | Fills the best queued forms, one Chrome tab each, reads every value back from the page, and sends each form once you say so |
 | `/apply <url>` | Applies to one posting you found yourself |
 | `/tailor <job id>` | Writes a one-page resume for that job from your profile and the posting, and with `--cover` a cover letter |
-| `/report` | Opens the dashboard on your own machine: today, what needs you, every application, the daily run as a switch |
+| `/report` | Opens the dashboard on your own machine: today, what needs you, every application with the resume that was sent for it, the daily run as a switch |
 | `/status` | Where you stand in a few lines |
 | `/resume` | Picks up the forms that waited for you after a code or a sign-in |
 | `/daily` | A few applications a day with nobody watching, inside a policy you write. `/daily schedule 09:00` registers the Task Scheduler task; nothing is scheduled until you type that |
@@ -143,6 +143,12 @@ Nothing about a trade, a level or a city is in the code. Four fields under `pref
 | `roleDescription` | The same thing in a sentence, for the one question JEV is asked about each posting: "bedside nursing in a hospital or clinic". Left out, `roleWords` is read out instead |
 | `levels` | Which of `internship`, `new_grad` and `experienced` you want. A search that does not ask for experienced roles drops a company board's postings whose titles do not say early career, because a board listing gives nothing but a title |
 | `areas` | The places you will work: a state by name or code, a city, a metro area in your own words, or `Remote` |
+
+And one fact rather than a preference, beside `workAuthorization` in your profile:
+
+| Field | What it does |
+|---|---|
+| `clearance` | `{ "holds": "Secret", "canObtain": true }`, or `{ "holds": null, "canObtain": false }` for someone who holds none and could not be sponsored for one. A posting that requires a clearance is then skipped before it is rated, whatever else it offers, because no strength of fit makes it applyable. A form that asks which clearance you hold is answered from the same field. Left out, nothing is skipped for a clearance |
 
 So a nursing search is:
 

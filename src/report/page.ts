@@ -171,7 +171,7 @@ ${embedded}
     let rows = data.rows.filter(keep).filter((r) => !needle || [r.company, r.role, r.ats, r.skip_reason, r.location, r.status].join(" ").toLowerCase().includes(needle));
     rows.sort((a, b) => String(a[sortKey] ?? "").localeCompare(String(b[sortKey] ?? "")) * sortDir || String(a.company).localeCompare(String(b.company)));
     $("#count").textContent = rows.length + " row" + (rows.length === 1 ? "" : "s");
-    const cols = [["applied_on", "Date"], ["company", "Company"], ["role", "Role"], ["location", "Location"], ["ats", "Board"], ["fit_score", "Fit"], ["status", "Status"], ["response", "Reply"], ["skip_reason", "Reason"], ["notes", "Notes"]];
+    const cols = [["applied_on", "Date"], ["company", "Company"], ["role", "Role"], ["location", "Location"], ["ats", "Board"], ["fit_score", "Fit"], ["status", "Status"], ["resume_link", "Resume"], ["response", "Reply"], ["skip_reason", "Reason"], ["notes", "Notes"]];
     $("#table thead").innerHTML = "<tr>" + cols.map(([k, l]) => '<th data-sort="' + k + '">' + l + (sortKey === k ? (sortDir > 0 ? " ▲" : " ▼") : "") + "</th>").join("") + "</tr>";
     $("#table tbody").innerHTML = rows.map((r) => {
       // A status the page does not offer (a run's own, or one waiting on you) is shown as it is, never as "queued".
@@ -186,11 +186,12 @@ ${embedded}
         "<td>" + esc(r.ats) + "</td>" +
         '<td class="n">' + esc(r.fit_score) + "</td>" +
         '<td><span class="status ' + statusClass(r.status_key) + '">' + esc(r.status.replace(/:.*$/, "")) + "</span><br>" + pick + '<span class="saved" id="saved-' + esc(r.job_id) + '"></span></td>' +
+        "<td>" + (r.resume_link ? '<a href="' + esc(r.resume_link) + '" target="_blank" rel="noopener">resume</a>' : '<span class="sub">master</span>') + "</td>" +
         '<td class="n">' + (r.response ? esc(r.response) + "<br><span class=\\"sub\\">" + esc(r.response_on) + "</span>" : "") + "</td>" +
         "<td>" + esc(r.skip_reason || r.status.replace(/^[^:]*:\\s*/, "").replace(r.status.replace(/:.*$/, ""), "")) + "</td>" +
         "<td>" + (live ? '<textarea data-notes="' + esc(r.job_id) + '" placeholder="your notes">' + esc(r.notes) + "</textarea>" : esc(r.notes)) + "</td>" +
         "</tr>";
-    }).join("") || '<tr><td colspan="10" class="sub">nothing here</td></tr>';
+    }).join("") || '<tr><td colspan="11" class="sub">nothing here</td></tr>';
   }
   const save = (id, patch) => act("/api/status", { id, ...patch }, "saved-" + id);
   document.addEventListener("click", async (e) => {

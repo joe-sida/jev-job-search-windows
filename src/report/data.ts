@@ -6,9 +6,10 @@ import { z } from "zod";
 import { REPORT } from "../config.js";
 import { QueueStatus } from "../jobs/queue.js";
 import { statusKeyOf, takehomeRecords, toRecord, type Row } from "../log/csv.js";
+import { tailoredResumes } from "../documents/tailor.js";
 
 /** One job as the page shows it. status_key is the status itself; status is the words in the record. */
-export type ReportRow = ReturnType<typeof toRecord> & { takehome_link: string; status_key: string };
+export type ReportRow = ReturnType<typeof toRecord> & { takehome_link: string; status_key: string; resume_link: string };
 
 export type Report = {
   rows: ReportRow[];
@@ -21,7 +22,14 @@ export type Report = {
 
 export function buildReport(rows: Row[], today = new Date()): Report {
   const takehome = new Map(takehomeRecords(rows).map((t) => [t.job_id, t.takehome_link]));
-  const all = rows.map((r) => ({ ...toRecord(r), takehome_link: takehome.get(r["Job ID"]) ?? "", status_key: statusKeyOf(r["App. Status"]) ?? "" }));
+  // Which jobs have a resume written for them, read once: the table holds every posting ever seen.
+  const withResume = tailoredResumes();
+  const all = rows.map((r) => ({
+    ...toRecord(r),
+    takehome_link: takehome.get(r["Job ID"]) ?? "",
+    status_key: statusKeyOf(r["App. Status"]) ?? "",
+    resume_link: r["Job ID"] && withResume.has(r["Job ID"]) ? `/documents/${r["Job ID"]}/resume.pdf` : "",
+  }));
   const day = (iso: string) => iso.slice(0, 10);
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   const count = (f: (r: ReportRow) => boolean) => all.filter(f).length;

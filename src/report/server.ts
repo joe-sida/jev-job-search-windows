@@ -9,6 +9,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { z } from "zod";
 import { DAILY, PATHS, REPORT } from "../config.js";
 import { loadQueue, mutateQueue, Response as ReplyKind, RUN_OWNED, updateEntry } from "../jobs/queue.js";
+import { readFileSync } from "node:fs";
+import { tailoredResumePath } from "../documents/tailor.js";
 import { loadRows, saveRows, upsertEntry } from "../log/csv.js";
 import { loadDaily, localDay, requestStop, stopRequested } from "../run/daily.js";
 import { settleReview } from "../run/inbox.js";
@@ -118,6 +120,14 @@ export function startReportServer(port: number = REPORT.port): Promise<string> {
         if (url.pathname === "/api/data") return json(res, { ...buildReport(loadRows()), run: currentRun() });
         if (url.pathname === "/api/needs") return json(res, buildNeeds(loadQueue().entries));
         if (url.pathname === "/api/automation") return json(res, automation());
+        const wantsResume = /^\/documents\/([0-9a-f]{6,64})\/resume\.pdf$/.exec(url.pathname);
+        if (wantsResume) {
+          const file = tailoredResumePath(wantsResume[1] as string);
+          if (!file) return send(res, 404, "text/plain", "no resume was written for that job");
+          res.writeHead(200, { "content-type": "application/pdf", "content-disposition": "inline; filename=\"resume.pdf\"", "cache-control": "no-store" });
+          res.end(readFileSync(file));
+          return;
+        }
         return send(res, 404, "text/plain", "not found");
       }
       if (req.method !== "POST") return send(res, 405, "text/plain", "not allowed");

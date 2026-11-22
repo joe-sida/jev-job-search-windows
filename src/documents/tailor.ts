@@ -291,3 +291,28 @@ export function resumeMarkdown(profile: Profile, t: Tailored): string {
   for (const e of profile.education) lines.push(`- ${e.degree}, ${e.field}${e.minor ? `, minor in ${e.minor}` : ""}, ${e.school}, ${e.startYear} to ${e.status === "in_progress" ? "expected " : ""}${e.gradYear}`);
   return lines.join("\n") + "\n";
 }
+
+/**
+ * Every job that has a tailored resume on disk, by job id. One read of the folder rather than one
+ * per row, because the dashboard's table holds every posting the search has ever seen.
+ */
+export function tailoredResumes(): Set<string> {
+  const out = new Set<string>();
+  if (!existsSync(PATHS.documents)) return out;
+  for (const name of readdirSync(PATHS.documents)) {
+    const id = name.includes("_") ? (name.split("_").pop() as string) : name;
+    if (id && existsSync(path.join(PATHS.documents, name, "resume.pdf"))) out.add(id);
+  }
+  return out;
+}
+
+/**
+ * The tailored resume written for one job, as a path on disk, or null. The folder is found by the
+ * job's own id, so nothing a request carries is ever part of the path.
+ */
+export function tailoredResumePath(jobId: string): string | null {
+  const dir = findDir(jobId);
+  if (!dir) return null;
+  const file = path.join(dir, "resume.pdf");
+  return existsSync(file) ? file : null;
+}
