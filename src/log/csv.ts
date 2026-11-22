@@ -204,11 +204,54 @@ export function compactRows(rows: Row[]): Row[] {
 }
 
 /** Inserts or updates the row for a queue entry, keyed by Job Link, then Job ID. Hand-filled columns are preserved. */
+/**
+ * Where every row is, by each key a posting is matched on: its link, its id, and the posting key
+ * that makes two links the same job. Built once per write, because the alternative is a scan of
+ * every row for every entry, with a URL parsed on each comparison: a search that saw forty
+ * thousand postings turned that into a billion of them and never finished.
+ */
+function rowIndex(rows: readonly Row[]): Map<string, number> {
+  const at = new Map<string, number>();
+  rows.forEach((r, i) => {
+    const link = r["Job Link"];
+    if (link) {
+      at.set(`link:${link}`, i);
+      const key = `key:${postingKey(link)}`;
+      if (!at.has(key)) at.set(key, i);
+    }
+    if (r["Job ID"] && !at.has(`id:${r["Job ID"]}`)) at.set(`id:${r["Job ID"]}`, i);
+  });
+  return at;
+}
+
+/** One row per posting, for a whole search's worth of entries, in one pass over the rows. */
+export function upsertEntries(rows: Row[], entries: readonly QueueEntry[], extra: Partial<Row> = {}): Row[] {
+  const at = rowIndex(rows);
+  for (const e of entries) {
+    const key = postingKey(e.job.url);
+    const idx = at.get(`link:${e.job.url}`) ?? at.get(`id:${e.job.id}`) ?? at.get(`key:${key}`);
+    const next = rowFor(idx === undefined ? emptyRow() : (rows[idx] as Row), e, extra);
+    if (idx !== undefined) {
+      rows[idx] = next;
+      continue;
+    }
+    rows.push(next);
+    const i = rows.length - 1;
+    if (next["Job Link"]) {
+      at.set(`link:${next["Job Link"]}`, i);
+      if (!at.has(`key:${key}`)) at.set(`key:${key}`, i);
+    }
+    if (next["Job ID"]) at.set(`id:${next["Job ID"]}`, i);
+  }
+  return rows;
+}
+
 export function upsertEntry(rows: Row[], e: QueueEntry, extra: Partial<Row> = {}): Row[] {
   // One row per posting: the same job reached by another link updates its row instead of adding one.
-  const key = postingKey(e.job.url);
-  const idx = rows.findIndex((r) => r["Job Link"] === e.job.url || (r["Job ID"] && r["Job ID"] === e.job.id) || (r["Job Link"] !== "" && postingKey(r["Job Link"]) === key));
-  const existing = idx >= 0 ? (rows[idx] as Row) : emptyRow();
+  return upsertEntries(rows, [e], extra);
+}
+
+function rowFor(existing: Row, e: QueueEntry, extra: Partial<Row>): Row {
   const status = statusLabel(e);
   const fit = e.fit;
   const next: Row = {
@@ -234,9 +277,7 @@ export function upsertEntry(rows: Row[], e: QueueEntry, extra: Partial<Row> = {}
     "Response On": e.response?.on ?? existing["Response On"] ?? "",
     ...extra,
   };
-  if (idx >= 0) rows[idx] = next;
-  else rows.push(next);
-  return rows;
+  return next;
 }
 
 /** The calendar day where the candidate is, not the UTC day: an application sent at 10pm belongs to today. */
