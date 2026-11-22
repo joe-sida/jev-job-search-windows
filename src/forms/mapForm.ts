@@ -321,6 +321,18 @@ export function isSlotChoice(f: DumpedField): boolean {
 const SIGNATURE_LABEL = /\bNDA\b|non-?disclosure|e-?signature|electronic signature|(typ(e|ing)|enter(ing)?) your (full |legal )*name/i;
 
 /**
+ * A question about an agreement the candidate may already be under is a question, not a signature.
+ * "Have you entered into a non-disclosure or non-compete agreement of any kind?" is a fact about
+ * them, answered from their standing answers like any other yes or no, and a form that requires it
+ * cannot be finished without one. What stays theirs is agreeing to something here: a label that
+ * asks them to agree, consent, accept, acknowledge or sign is still held, whatever it opens with.
+ */
+const ASKS_ABOUT_AGREEMENT = /^\s*\(?\s*(have|has|had|are|is|was|were|do|does|did)\b/i;
+// "agree" the verb, not "agreement" the thing: the whole point is that a question may name one.
+const IS_AGREEING = /\bagree(s|d|ing)?\b|\bconsent|\baccept|\backnowledg|\bsign(s|ed|ing|ature)?\b/i;
+const asksAboutAnAgreement = (label: string): boolean => ASKS_ABOUT_AGREEMENT.test(label) && !IS_AGREEING.test(label);
+
+/**
  * Other wordings a list may know a planned value by. Today that is the field of study, whose other
  * names the profile gives. Only a list gets them: a box that takes any text is given the profile's own word.
  */
@@ -465,7 +477,7 @@ export function planField(f: DumpedField, answer: Answer | undefined, profile: P
     const intl = /\+\d|country code|international/i.test(`${f.placeholder} ${f.hint}`);
     return { ...base, action: "fill", key: intl ? "phone_with_country_code" : "phone", value: intl ? `${profile.phone.countryCode}${profile.phone.national}` : profile.phone.national, confidence: 1, note: null };
   }
-  if (SIGNATURE_LABEL.test(f.label)) return { ...base, action: "review", key: "signature", value: null, confidence: 1, note: "signing an agreement is for the candidate to do" };
+  if (SIGNATURE_LABEL.test(f.label) && !asksAboutAnAgreement(f.label)) return { ...base, action: "review", key: "signature", value: null, confidence: 1, note: "signing an agreement is for the candidate to do" };
   if (isSlotChoice(f)) return { ...base, action: "review", key: "schedule", value: null, confidence: 1, note: "choosing a date or a time slot is for the candidate to do" };
   if (!answer) return { ...base, action: "review", key: "unknown", value: null, confidence: 0, note: "no answer" };
 

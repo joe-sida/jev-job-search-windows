@@ -249,6 +249,27 @@ describe("work history, signatures and combined contact boxes", () => {
     expect(planField(field({ label: "Please Review the NDA and indicate your agreement by typing your full name below", required: true }), answer, profile, j)).toMatchObject({ action: "review", key: "signature" });
     expect(planField(field({ label: "Full name" }), answer, profile, j)).toMatchObject({ action: "fill", value: "Ada Lovelace" });
   });
+  it("answers a question about an agreement the candidate may already be under", () => {
+    // Asking whether one exists is a fact about them, and a form that requires it cannot be
+    // finished without an answer. Agreeing to one here is still theirs, however it opens.
+    const yesNo = { type: "choice" as const, choice: "o2", probabilities: { o2: 1 }, confidence: 0.9 };
+    const ask = (label: string) =>
+      planField(field({ kind: "combobox", required: true, label, options: [{ value: "Yes", label: "Yes" }, { value: "No", label: "No" }] }), yesNo, profile, j);
+    for (const label of [
+      "Have you entered into a non-disclosure or non-compete agreement or understanding of any kind?",
+      "Are you currently subject to a non-compete agreement?",
+      "Do you have an NDA with a current or former employer?",
+    ]) {
+      expect(ask(label), label).not.toMatchObject({ key: "signature" });
+    }
+    for (const label of [
+      "Do you agree to the terms of the NDA?",
+      "Have you read and do you accept the non-disclosure agreement?",
+      "Please sign the NDA below",
+    ]) {
+      expect(ask(label), label).toMatchObject({ action: "review", key: "signature" });
+    }
+  });
   it("never picks an interview or assessment slot, but still answers ordinary date questions", () => {
     const opt = (l: string) => ({ value: l, label: l });
     const slots = field({ kind: "combobox", required: true, label: "Please select your preferred date to complete the assessment on campus", options: ["Wednesday, October 14 (Evening)", "Thursday, October 15 (Evening)", "Unavailable for in-person assessment"].map(opt) });
