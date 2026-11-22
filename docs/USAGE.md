@@ -113,6 +113,8 @@ Before it spends anything, the tool removes jobs that:
 - need an account to apply, unless it is a Workday job and you allowed
   accounts (see [ACCOUNTS.md](ACCOUNTS.md))
 - were posted more than 14 days ago
+- require a security clearance you hold and could not obtain (`clearance` in
+  your profile; leave it out and nothing is skipped for a clearance)
 - are not the kind of work you asked for, by their title (`preferences.roleWords`
   in your profile; name none and every kind is in scope)
 - are at a level you did not ask for (`preferences.levels`; name none and

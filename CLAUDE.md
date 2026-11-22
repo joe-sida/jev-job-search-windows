@@ -120,6 +120,13 @@ doctor` says what is in place and what to do next.
 - **Nothing about one candidate in source.** Years, cities, drafts and
   phrasing come from the profile, `data/bank.json` and
   `data/voice.local.md`.
+- **A clearance is a wall, not a score.** A posting that requires a security
+  clearance is skipped for a candidate whose profile says they hold none and
+  could not obtain one (`clearance` in the profile, `src/jobs/clearance.ts`),
+  by its title before anything is spent and again from what JEV reads in the
+  posting. Never let it through as a low score instead: no strength of fit
+  makes such a job applyable, and the person pays for the form. A form's own
+  clearance box is answered from the same field, truthfully, never guessed.
 - **What the search covers is the profile's, not the code's.** The kind of
   work (`preferences.roleWords`, `roleDescription`), the level
   (`preferences.levels`) and the places (`preferences.areas`) are read in

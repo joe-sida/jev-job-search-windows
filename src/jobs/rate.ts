@@ -9,6 +9,7 @@ import { choice, noul, score, scoreToUnit } from "../jev/questions.js";
 import type { Answer, ChoiceAnswer, NoulAnswer, Questions, ScoreAnswer } from "../jev/types.js";
 import { monthName, usStatus, type Profile } from "../profile/schema.js";
 import { locationTier, type LocationTier } from "./hardFilters.js";
+import { clearanceIsOutOfReach, clearanceOf } from "./clearance.js";
 import { levelFit as levelFitFor, roleQuestion } from "./wanted.js";
 import { ageDays, type Job } from "./normalize.js";
 import { hashOf, type KeyedCache } from "../util/cache.js";
@@ -54,6 +55,10 @@ export const FIT_QUESTIONS: Questions = {
     new_grad: "New grad, early career, entry level, or junior with 0 to 2 years",
     experienced: "Requires 3 or more years of professional experience, or is mid, senior or staff",
     other: "Unclear or not a job posting",
+  }),
+  needs_clearance: noul("Does the posting require an active US security clearance, or eligibility to obtain one, in order to be hired?", {
+    true: "It names a clearance (Secret, Top Secret, TS/SCI, a polygraph, public trust) as a requirement, or says the work is on a classified or cleared programme",
+    false: "No clearance is mentioned, or one is only preferred, or it is offered to the candidate after hire with no requirement to be eligible",
   }),
   is_unpaid: noul("Does the posting say the role is unpaid, volunteer, or for academic credit only?"),
   needs_advanced_degree: noul("Does the posting require (not merely prefer) a Master's degree or PhD?"),
@@ -139,7 +144,7 @@ export async function rateJob(jev: JevClient, job: Job, profile: Profile, now = 
     answers = await jev.decide(buildFitState(job, profile, now), fitQuestions(profile), `rate:${job.company}:${job.title}`);
     cache?.set(key, answers);
   }
-  return scoreFromAnswers(job, answers, now, usStatus(profile), { levels: profile.preferences.levels ?? [] });
+  return scoreFromAnswers(job, answers, now, usStatus(profile), { levels: profile.preferences.levels ?? [], clearanceOutOfReach: clearanceIsOutOfReach(clearanceOf(profile)) });
 }
 
 export function scoreFromAnswers(
@@ -148,7 +153,7 @@ export function scoreFromAnswers(
   now = new Date(),
   us: { authorized: boolean; citizen: boolean } = { authorized: false, citizen: false },
   /** The levels the search is for, from the profile. Empty means every level suits. */
-  wants: { levels?: readonly string[] } = {},
+  wants: { levels?: readonly string[]; clearanceOutOfReach?: boolean } = {},
 ): FitResult {
   // A rating saved before a question existed simply lacks it; that reads as "no".
   const n = (k: string) => (answers[k] as NoulAnswer | undefined)?.noul ?? 0;
@@ -167,6 +172,7 @@ export function scoreFromAnswers(
 
   let skipReason: string | null = null;
   if (roleKey && n(roleKey) < 0.5) skipReason = "not the kind of work you asked for";
+  else if (wants.clearanceOutOfReach && n("needs_clearance") > 0.6) skipReason = "needs a security clearance";
   else if (wantedLevels.length > 0 && !wantedLevels.includes("experienced") && c("level").choice === "experienced" && c("level").confidence >= 0.6) skipReason = "requires professional experience";
   else if (n("is_unpaid") > 0.7) skipReason = "unpaid";
   else if (n("needs_advanced_degree") > 0.7) skipReason = "advanced degree required";

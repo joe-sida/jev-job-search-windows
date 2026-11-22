@@ -5,6 +5,7 @@
  */
 import { DISCOVER } from "../config.js";
 import { inAreas } from "./areas.js";
+import { needsClearanceByTitle } from "./clearance.js";
 import { wantsTitle } from "./wanted.js";
 import { ageDays, destinationOf, type Job } from "./normalize.js";
 import { isWalled } from "./walled.js";
@@ -46,7 +47,7 @@ export function preFilter(
   /** True for a job on an account board where the person has an account, or let the tool make one. */
   mayApplyWithAccount: (url: string) => boolean = () => false,
   /** What the person asked their search to cover, from the profile. Everything empty narrows nothing. */
-  wants: { areas?: readonly string[]; roleWords?: readonly string[] } = {},
+  wants: { areas?: readonly string[]; roleWords?: readonly string[]; clearanceOutOfReach?: boolean } = {},
 ): string | null {
   const link = destinationOf(job);
   if (job.ats === "workday" && !mayApplyWithAccount(link)) return "workday (needs an account per company)";
@@ -60,6 +61,8 @@ export function preFilter(
   const age = ageDays(job, now);
   if (age !== null && age > maxAgeDays) return `posted ${age} days ago`;
   if (!wantsTitle(job.title, wants.roleWords ?? [])) return "title is not the kind of work you asked for";
+  // No strength of fit makes a cleared role applyable for somebody who cannot hold a clearance.
+  if (wants.clearanceOutOfReach && needsClearanceByTitle(job.title)) return "needs a security clearance";
   if (FRENCH_TITLE.test(job.title)) return "non-English posting";
   if (job.degrees.length && !job.degrees.some((d) => /bachelor|associate|bootcamp|certificate/i.test(d))) {
     return "advanced degree required";

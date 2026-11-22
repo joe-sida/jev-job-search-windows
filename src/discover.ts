@@ -11,6 +11,7 @@ import { describe } from "./jobs/describe.js";
 import { capabilityFor } from "./accounts/capability.js";
 import { preFilter } from "./jobs/hardFilters.js";
 import { isWalled, learnedWalledHosts } from "./jobs/walled.js";
+import { clearanceIsOutOfReach, clearanceOf } from "./jobs/clearance.js";
 import { atsFromUrl, canonicalUrl, dedupe, hostIs, type Job } from "./jobs/normalize.js";
 import { ensureBrowser } from "./browser/cdp.js";
 import { fetchIndeed, indeedSearches } from "./sources/indeed.js";
@@ -22,6 +23,7 @@ const wantsOf = (profile: Profile) => ({
   areas: profile.preferences.areas ?? [],
   roleWords: profile.preferences.roleWords ?? [],
   levels: profile.preferences.levels ?? [],
+  clearanceOutOfReach: clearanceIsOutOfReach(clearanceOf(profile)),
 });
 
 /** Jobs whose earlier rating still stands: a run or a person already settled them. */

@@ -104,6 +104,19 @@ export const ProfileSchema = z.object({
     /** One sentence, used verbatim when a form asks to explain status. */
     statement: z.string(),
   }),
+  /**
+   * A security clearance, where a posting wants one. `holds` is the level held now, in the words
+   * a form would expect ("Secret", "TS/SCI"), or null for none. `canObtain` is whether the
+   * candidate could be put through the process: false for someone not eligible at all, and then a
+   * posting that requires a clearance is skipped before it is rated, whatever else it offers.
+   * Left out entirely, nothing is skipped for a clearance.
+   */
+  clearance: z
+    .object({
+      holds: z.string().nullable(),
+      canObtain: z.boolean(),
+    })
+    .optional(),
   demographics: z.object({
     gender: z.string(),
     ethnicity: z.string(),

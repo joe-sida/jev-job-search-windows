@@ -5,6 +5,7 @@
  * definition the model can match a label against.
  */
 import { monthName, type Profile } from "./schema.js";
+import { clearanceLevel, clearanceOf } from "../jobs/clearance.js";
 
 export const SPECIAL_KEYS = {
   resume_upload: "A file input for the resume or CV",
@@ -51,6 +52,8 @@ export const PROFILE_KEYS = {
   authorized_to_work: "Yes or no: legally authorized to work in the posting's country",
   requires_sponsorship: "Yes or no: will require visa sponsorship now or in the future",
   work_authorization_statement: "Open explanation of work authorization or visa status",
+  clearance_level: "The security clearance the candidate holds, by name, or that they hold none. For a box asking which clearance, or the current clearance level",
+  has_clearance: "Yes or no: holds an active security clearance",
   pronouns: "Pronouns",
   date_of_birth: "Date of birth",
   gender: "Gender",
@@ -144,6 +147,8 @@ export function valueFor(profile: Profile, key: ProfileKey): string | null {
     case "authorized_to_work": return null; // decided per posting country by the select mapper
     case "requires_sponsorship": return null; // decided per posting country by the select mapper
     case "work_authorization_statement": return profile.workAuthorization.statement;
+    case "clearance_level": return clearanceLevel(clearanceOf(profile));
+    case "has_clearance": return clearanceOf(profile).holds === null ? "No" : "Yes";
     case "pronouns": return profile.pronouns ?? null;
     case "date_of_birth": return profile.dateOfBirth ?? null;
     case "gender": return profile.demographics.gender;
